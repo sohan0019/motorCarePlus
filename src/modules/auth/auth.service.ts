@@ -18,11 +18,14 @@ export class AuthService {
 
   async signIn(dto: AuthDto) {
     const user = await this.userService.findOneByEmailWithPassword(dto.email);
-
     if (!user || !(await this.validatePassword(dto.password, user.password_hash))) {
       throw new UnauthorizedException("Invalid email or password");
     }
+    return this.signTokens(user);
+  }
 
+  async refresh(userId: string) {
+    const user = await this.userService.findOne(userId);
     return this.signTokens(user);
   }
 
@@ -53,7 +56,7 @@ export class AuthService {
     return {
       access_token,
       refresh_token,
-      expires_in: Date.now() + ACCESS_TOKEN_TTL_SECONDS * 1000,
+      expires_in: ACCESS_TOKEN_TTL_SECONDS,
     };
   }
 

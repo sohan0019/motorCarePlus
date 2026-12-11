@@ -15,6 +15,7 @@ import { CartModule } from "./modules/cart/cart.module";
 import { OrderModule } from "./modules/order/order.module";
 import { PaymentModule } from "./modules/payment/payment.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { AdminModule } from "./modules/admin/admin.module";
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { AuthModule } from "./modules/auth/auth.module";
     OrderModule,
     PaymentModule,
     AuthModule,
+    AdminModule,
     
   ],
   controllers: [AppController],
