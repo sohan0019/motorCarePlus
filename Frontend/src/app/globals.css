@@ -78,4 +78,26 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .form-error { margin:0; padding:12px 13px; border-radius:9px; background:#fff1f0; color:#b42318; font-size:13px; }
 .auth-card-wide .auth-form { grid-template-columns:1fr 1fr; }
 .auth-card-wide .auth-form > :first-child, .auth-card-wide .auth-submit, .auth-card-wide .auth-switch { grid-column:1/-1; }
+.page-title-row { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:26px; }
+.page-title-row .section-heading { margin-bottom:4px; }
+.page-title-row .muted { margin:0; }
+.vehicle-list { display:grid; gap:14px; }
+.vehicle-card { display:flex; align-items:center; gap:18px; }
+.vehicle-icon { width:54px; height:54px; display:grid; place-items:center; flex:0 0 auto; border-radius:15px; background:#eaf2fb; color:#1B5FAA; font-size:23px; }
+.vehicle-card-main { flex:1; min-width:0; }
+.vehicle-kind { margin:0 0 5px; color:#1B5FAA; font-size:10px; letter-spacing:.12em; font-weight:800; }
+.vehicle-card h2, .empty-garage h2 { margin:0 0 6px; color:#0B1F33; font-size:18px; }
+.vehicle-card .muted { margin:0 0 5px; font-size:13px; }
+.vehicle-added { color:#8a96a5; font-size:11px; }
+.text-button { border:0; background:transparent; color:#1B5FAA; font-weight:700; cursor:pointer; }
+.text-button:disabled { opacity:.6; cursor:wait; }
+.text-button.danger { color:#b42318; }
+.empty-garage, .state-card { text-align:center; padding:42px 22px; }
+.empty-garage-icon { width:56px; height:56px; display:grid; place-items:center; margin:0 auto 14px; border-radius:16px; background:#eaf2fb; color:#1B5FAA; font-size:24px; }
+.empty-garage .muted { margin:0 auto 18px; max-width:420px; }
+.vehicle-form-wrap .back-link { display:inline-block; margin-bottom:18px; color:#1B5FAA; font-size:13px; font-weight:700; }
+.vehicle-form { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.vehicle-form-actions { display:flex; gap:10px; margin-top:4px; }
+.vehicle-form-wide { grid-column:1/-1; }
 @media (max-width: 560px) { .auth-card { padding:26px 20px; } .auth-card h1 { font-size:26px; } .auth-card-wide .auth-form { grid-template-columns:1fr; } .auth-card-wide .auth-form > * { grid-column:1; } }
+@media (max-width: 620px) { .page-title-row { align-items:flex-start; flex-direction:column; } .vehicle-card { align-items:flex-start; gap:12px; padding:17px; } .vehicle-icon { width:44px; height:44px; } .vehicle-card .text-button { align-self:center; } .vehicle-form { grid-template-columns:1fr; } .vehicle-form > * { grid-column:1; } .vehicle-form-actions { flex-wrap:wrap; } }
