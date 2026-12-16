@@ -1,8 +1,3 @@
-import { NextResponse, type NextRequest } from "next/server";
-
-export function proxy(_request: NextRequest) {
-  return NextResponse.next();
-}
 import { NextRequest, NextResponse } from "next/server";
 import { decodeSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
