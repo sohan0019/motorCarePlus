@@ -27,7 +27,7 @@ export function RegisterForm() {
       const login = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: values.email, password: values.password }) });
       const signedIn = await login.json().catch(() => null);
       if (!login.ok) throw new Error(typeof signedIn?.message === "string" ? signedIn.message : "Your account is ready. Please sign in.");
-      router.replace("/account/vehicles"); router.refresh();
+      router.replace("/account"); router.refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not create your account. Please try again."); }
     finally { setPending(false); }
   }

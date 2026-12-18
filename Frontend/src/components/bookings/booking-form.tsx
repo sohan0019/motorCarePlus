@@ -13,16 +13,16 @@ import { SlotPicker } from "@/components/bookings/slot-picker";
 import { BookingSummary } from "@/components/bookings/booking-summary";
 import { Button } from "@/components/ui/button";
 
-export function BookingForm({ initialServiceId }: { initialServiceId?: string }) {
+export function BookingForm({ initialServiceId, initialDate }: { initialServiceId?: string; initialDate?: string }) {
   const [vehicle, setVehicle] = useState<Vehicle>();
   const [service, setService] = useState<BookingService>();
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(initialDate ?? "");
   const [time, setTime] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const router = useRouter();
-  const selectVehicle = useCallback((value?: Vehicle) => { setVehicle(value); setService(undefined); setTime(""); setErrors({}); }, []);
+  const selectVehicle = useCallback((value?: Vehicle) => { setVehicle(value); setService((current) => !value || !current || current.vehicle_type === "both" || current.vehicle_type === value.type ? current : undefined); setTime(""); setErrors({}); }, []);
   const selectService = useCallback((value?: BookingService) => { setService(value); setTime(""); setErrors({}); }, []);
   const changeDate = useCallback((value: string) => { setDate(value); setTime(""); }, []);
   const changeTime = useCallback((value: string) => { setTime(value); setErrors((current) => ({ ...current, start_time: "" })); }, []);
@@ -49,8 +49,8 @@ export function BookingForm({ initialServiceId }: { initialServiceId?: string })
     {message ? <p className="form-error booking-error" role="alert">{message}</p> : null}
     <form onSubmit={submit} className="booking-layout">
       <div className="booking-flow">
-        <VehiclePicker value={vehicle?.id ?? ""} onChange={selectVehicle} error={errors.vehicle_id} />
         <ServicePicker vehicleType={vehicle?.type} value={service ? String(service.id) : ""} initialServiceId={initialServiceId} onChange={selectService} error={errors.service_id} />
+        <VehiclePicker value={vehicle?.id ?? ""} onChange={selectVehicle} error={errors.vehicle_id} />
         <SlotPicker serviceId={service ? String(service.id) : ""} date={date} vehicleType={vehicle?.type} value={time} onDateChange={changeDate} onChange={changeTime} errors={errors} />
         <div className="booking-submit-mobile"><Button type="submit" loading={pending}>Confirm booking</Button></div>
       </div>

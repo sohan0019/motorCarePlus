@@ -1,25 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { clientFetch } from "@/lib/api/client";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useHomeData } from "@/components/home/home-data-provider";
 import type { VehicleType } from "@/types/vehicle";
 
-type ServiceOption = { id: number; name: string; vehicle_type: string };
-
 export function QuickBooking() {
-  const [services, setServices] = useState<ServiceOption[]>([]);
   const [type, setType] = useState<VehicleType>("car");
   const [service, setService] = useState("");
+  const [date, setDate] = useState("");
+  const [today, setToday] = useState("");
+  const router = useRouter();
+  const { services, loading, errors } = useHomeData();
   useEffect(() => {
-    clientFetch<ServiceOption[]>("services").then((items) => setServices(Array.isArray(items) ? items : [])).catch(() => setServices([]));
+    const timer = window.setTimeout(() => {
+      setToday(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date()));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   const available = services.filter((item) => item.vehicle_type === type || item.vehicle_type === "both");
-  const query = new URLSearchParams({ vehicle_type: type, ...(service ? { service_id: service } : {}) });
-  return <section className="container quick-booking-wrap"><div className="quick-booking card">
-    <div className="quick-booking-title"><span className="quick-icon">↗</span><div><h2>Find your next service</h2><p className="muted">Pick your vehicle and we’ll take it from there.</p></div></div>
-    <label className="field" htmlFor="quick-vehicle">Vehicle type<select className="input" id="quick-vehicle" value={type} onChange={(event) => { setType(event.target.value as VehicleType); setService(""); }}><option value="car">Car</option><option value="bike">Motorbike</option></select></label>
-    <label className="field" htmlFor="quick-service">Service<select className="input" id="quick-service" value={service} onChange={(event) => setService(event.target.value)}><option value="">Choose a service</option>{available.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    <Link className="button" href={`/book?${query.toString()}`}>Continue <span aria-hidden="true">→</span></Link>
-  </div></section>;
+  function continueToBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = new URLSearchParams({ vehicle_type: type, service_id: service, booking_date: date });
+    router.push(`/book?${query.toString()}`);
+  }
+  return <form className="quick-booking card" onSubmit={continueToBooking}>
+    <div className="quick-booking-title"><h2>Quick booking</h2><p className="muted">Check free times in a few clicks.</p></div>
+    <div className="vehicle-toggle" role="group" aria-label="Choose a vehicle type"><button type="button" className={type === "car" ? "active" : ""} aria-pressed={type === "car"} onClick={() => { setType("car"); setService(""); }}>Car</button><button type="button" className={type === "bike" ? "active" : ""} aria-pressed={type === "bike"} onClick={() => { setType("bike"); setService(""); }}>Bike</button></div>
+    <label className="field" htmlFor="quick-service"><select className="input" id="quick-service" value={service} onChange={(event) => setService(event.target.value)} required disabled={loading.services || !!errors.services}><option value="">{loading.services ? "Loading services…" : errors.services ? "Services unavailable" : "Choose a service"}</option>{available.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+    <label className="field" htmlFor="quick-date"><input className="input" id="quick-date" type="date" min={today || undefined} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
+    <button className="button button-accent quick-submit" type="submit" disabled={!service || !date}>Check free slots</button>
+    <p className="quick-booking-hint">You log in to confirm the booking.</p>
+  </form>;
 }

@@ -10,7 +10,7 @@ import type { Vehicle } from "@/types/vehicle";
 
 type VehicleResult = { data: Vehicle[]; total: number };
 
-export function VehicleList() {
+export function VehicleList({ refreshVersion = 0 }: { refreshVersion?: number }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,7 +23,13 @@ export function VehicleList() {
     } catch (caught) { setError(caught instanceof ApiError ? caught.message : "Could not load your vehicles."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    clientFetch<VehicleResult>("vehicles", { cache: "no-store" }).then((result) => { if (active) { setVehicles(Array.isArray(result?.data) ? result.data : []); setError(""); } })
+      .catch((caught) => { if (active) setError(caught instanceof ApiError ? caught.message : "Could not load your vehicles."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [refreshVersion]);
   async function remove(vehicle: Vehicle) {
     if (!window.confirm(`Remove ${vehicle.model?.name ?? "this vehicle"} from your garage?`)) return;
     setRemoving(vehicle.id);

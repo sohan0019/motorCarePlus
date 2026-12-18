@@ -1,5 +1,4 @@
 import { ApiError, getApiErrorMessage } from "@/lib/api/errors";
-import type { ApiResult } from "@/types/api";
 
 export async function clientFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const url = path.startsWith("/api/") ? path : `/api/${path.replace(/^\/+/, "")}`;
