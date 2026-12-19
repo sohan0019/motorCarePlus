@@ -22,3 +22,9 @@ export function formatTime(value: string | Date) {
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(DEFAULT_LOCALE, { hour: "numeric", minute: "2-digit" }).format(date);
 }
+
+export function formatTk(amount: number | string | null | undefined) {
+  const value = Number(amount ?? 0);
+  const safe = Number.isFinite(value) ? value : 0;
+  return `TK ${new Intl.NumberFormat(DEFAULT_LOCALE, { maximumFractionDigits: 2 }).format(safe)}`;
+}
