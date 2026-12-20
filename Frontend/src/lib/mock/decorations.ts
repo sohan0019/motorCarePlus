@@ -143,3 +143,7 @@ export function getMockDecorationsPage(
   const offset = page * pageSize;
   return { data: filtered.slice(offset, offset + pageSize), total: filtered.length, limit: pageSize, offset };
 }
+
+export function getMockDecorationById(id: number): CatalogueProduct | null {
+  return mockDecorations.find((product) => product.id === id) ?? null;
+}
