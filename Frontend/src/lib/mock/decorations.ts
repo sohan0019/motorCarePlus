@@ -147,3 +147,26 @@ export function getMockDecorationsPage(
 export function getMockDecorationById(id: number): CatalogueProduct | null {
   return mockDecorations.find((product) => product.id === id) ?? null;
 }
+export function getRelatedMockDecorations(
+  id: number,
+  limit = 4,
+): CatalogueProduct[] {
+  const current = mockDecorations.find((item) => item.id === id);
+  const candidates = mockDecorations.filter((item) => item.id !== id);
+
+  if (!current) return candidates.slice(0, limit);
+
+  return candidates
+    .sort((a, b) => {
+      const scoreA =
+        Number(a.category?.id === current.category?.id) +
+        Number(a.vehicle_type === current.vehicle_type);
+
+      const scoreB =
+        Number(b.category?.id === current.category?.id) +
+        Number(b.vehicle_type === current.vehicle_type);
+
+      return scoreB - scoreA;
+    })
+    .slice(0, limit);
+}
