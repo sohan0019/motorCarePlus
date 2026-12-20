@@ -6,12 +6,29 @@ import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useToast } from "@/components/feedback/toast-provider";
 
-export function AddToCartButton({ productId, productName, disabled = false }: { productId: number; productName: string; disabled?: boolean }) {
+type AddToCartButtonProps = {
+  productId: number;
+  productName: string;
+  disabled?: boolean;
+  demoMode?: boolean;
+};
+
+export function AddToCartButton({
+  productId,
+  productName,
+  disabled = false,
+  demoMode = false,
+}: AddToCartButtonProps) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   async function addToCart() {
+    if (demoMode) {
+      toast("Demo preview: connect the MotorCarePlus backend to save cart items.");
+      return;
+    }
+
     setBusy(true);
     try {
       await clientFetch("cart/items", { method: "POST", body: JSON.stringify({ product_id: productId, quantity: 1 }) });
@@ -24,5 +41,9 @@ export function AddToCartButton({ productId, productName, disabled = false }: { 
     }
   }
 
-  return <button className="button button-accent" type="button" onClick={addToCart} disabled={busy || disabled}>{busy ? "Adding…" : disabled ? "Out of stock" : "Add to cart"}</button>;
+  return (
+    <button className="button button-accent" type="button" onClick={addToCart} disabled={busy || disabled}>
+      {busy ? "Adding…" : disabled ? "Out of stock" : "Add to cart"}
+    </button>
+  );
 }

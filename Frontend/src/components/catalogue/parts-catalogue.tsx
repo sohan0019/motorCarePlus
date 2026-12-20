@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ProductCard } from "@/components/products/product-card";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { getMockPartsPage, mockPartBrands, mockPartCategories, mockVehicleMakes } from "@/lib/mock/parts";
 import type { VehicleMake, VehicleModel, VehicleType } from "@/types/vehicle";
 import type {
   CatalogueBrand,
@@ -20,6 +21,7 @@ type ProductResult = {
   products: CatalogueProduct[];
   total: number;
   error: string;
+  isDemo: boolean;
 };
 
 type Filters = {
@@ -58,6 +60,7 @@ export function PartsCatalogue() {
   const [makes, setMakes] = useState<VehicleMake[]>([]);
   const [facetsLoading, setFacetsLoading] = useState(true);
   const [facetsError, setFacetsError] = useState("");
+  const [facetsAreDemo, setFacetsAreDemo] = useState(false);
   const [productResult, setProductResult] = useState<ProductResult | null>(null);
   const [page, setPage] = useState(0);
   const [sort, setSort] = useState<SortOption>("newest");
@@ -74,17 +77,34 @@ export function PartsCatalogue() {
     ]).then(([categoryResult, brandResult, makeResult]) => {
       if (!active) return;
 
+      const allowDemoData = process.env.NODE_ENV === "development";
+      let usedMockFacets = false;
+
       if (categoryResult.status === "fulfilled") {
         setCategories(Array.isArray(categoryResult.value) ? categoryResult.value : []);
-      }
-      if (brandResult.status === "fulfilled") {
-        setBrands(Array.isArray(brandResult.value) ? brandResult.value : []);
-      }
-      if (makeResult.status === "fulfilled") {
-        setMakes(Array.isArray(makeResult.value) ? makeResult.value : []);
+      } else if (allowDemoData) {
+        setCategories(mockPartCategories);
+        usedMockFacets = true;
       }
 
-      if ([categoryResult, brandResult, makeResult].some((result) => result.status === "rejected")) {
+      if (brandResult.status === "fulfilled") {
+        setBrands(Array.isArray(brandResult.value) ? brandResult.value : []);
+      } else if (allowDemoData) {
+        setBrands(mockPartBrands);
+        usedMockFacets = true;
+      }
+
+      if (makeResult.status === "fulfilled") {
+        setMakes(Array.isArray(makeResult.value) ? makeResult.value : []);
+      } else if (allowDemoData) {
+        setMakes(mockVehicleMakes);
+        usedMockFacets = true;
+      }
+
+      setFacetsAreDemo(usedMockFacets);
+      if (usedMockFacets) {
+        setFacetsError("Demo filter options are active because the backend is unavailable.");
+      } else if ([categoryResult, brandResult, makeResult].some((result) => result.status === "rejected")) {
         setFacetsError("Some filter options could not be loaded. You can still browse parts.");
       }
     }).finally(() => {
@@ -116,6 +136,10 @@ export function PartsCatalogue() {
   }, [activeFilters, page, sort]);
 
   const requestKey = `${productPath}::${reloadKey}`;
+  const mockPage = useMemo(
+    () => getMockPartsPage(activeFilters, page, PAGE_SIZE, sort),
+    [activeFilters, page, sort],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,25 +152,40 @@ export function PartsCatalogue() {
           products: Array.isArray(result?.data) ? result.data : [],
           total: Number(result?.total ?? 0),
           error: "",
+          isDemo: false,
         });
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return;
+
+        if (process.env.NODE_ENV === "development") {
+          setProductResult({
+            requestKey,
+            products: mockPage.data,
+            total: mockPage.total,
+            error: "",
+            isDemo: true,
+          });
+          return;
+        }
+
         setProductResult({
           requestKey,
           products: [],
           total: 0,
           error: caught instanceof ApiError ? caught.message : "We couldn't load spare parts. Check your connection and try again.",
+          isDemo: false,
         });
       });
 
     return () => controller.abort();
-  }, [productPath, requestKey]);
+  }, [productPath, requestKey, mockPage]);
 
   const loading = productResult?.requestKey !== requestKey;
   const products = loading ? [] : productResult?.products ?? [];
   const total = loading ? 0 : productResult?.total ?? 0;
   const error = loading ? "" : productResult?.error ?? "";
+  const showDemoNotice = facetsAreDemo || (!loading && productResult?.isDemo === true);
 
   const availableModels = useMemo(() => {
     return makes
@@ -287,6 +326,13 @@ export function PartsCatalogue() {
           </aside>
 
           <div className="parts-results">
+            {showDemoNotice ? (
+              <div className="parts-demo-notice" role="status">
+                <strong>Demo catalogue</strong>
+                <span>Sample products are shown for frontend development. Live inventory will appear when the backend is connected.</span>
+              </div>
+            ) : null}
+
             <div className="parts-results-toolbar">
               <p className="parts-results-count" aria-live="polite">
                 {loading && total === 0 ? "Loading parts…" : `Showing ${firstResult}–${lastResult} of ${total}`}
@@ -314,7 +360,7 @@ export function PartsCatalogue() {
               </div>
             ) : products.length > 0 ? (
               <div className="parts-product-grid">
-                {products.map((product) => <ProductCard key={product.id} product={product} />)}
+                {products.map((product) => <ProductCard key={product.id} product={product} demoMode={productResult?.isDemo ?? false} />)}
               </div>
             ) : (
               <div className="parts-state-card">
