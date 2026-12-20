@@ -21,7 +21,13 @@ function vehicleLabel(type: CatalogueProduct["vehicle_type"]) {
   return type === "bike" ? "Bike" : "Car";
 }
 
-export function ProductCard({ product }: { product: CatalogueProduct }) {
+export function ProductCard({
+  product,
+  demoMode = false,
+}: {
+  product: CatalogueProduct;
+  demoMode?: boolean;
+}) {
   const inStock = product.stock > 0;
 
   return (
@@ -47,7 +53,7 @@ export function ProductCard({ product }: { product: CatalogueProduct }) {
           {product.brand?.name ?? "Unbranded"} <span aria-hidden="true">·</span>{" "}
           {product.category?.name ?? "Parts"}
         </p>
-        <p className="parts-product-fitment">Vehicle: {vehicleLabel(product.vehicle_type)}</p>
+        <p className="parts-product-fitment">Fits: {vehicleLabel(product.vehicle_type)}</p>
 
         <div className="parts-product-price-row">
           <strong>{formatTk(product.price)}</strong>
@@ -56,7 +62,12 @@ export function ProductCard({ product }: { product: CatalogueProduct }) {
           </span>
         </div>
 
-        <AddToCartButton productId={product.id} productName={product.name} disabled={!inStock} />
+        <AddToCartButton
+          productId={product.id}
+          productName={product.name}
+          disabled={!inStock}
+          demoMode={demoMode}
+        />
       </div>
     </article>
   );

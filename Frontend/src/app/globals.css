@@ -1218,3 +1218,21 @@ body { background:#F7F9FC; color:#172B4D; }
 @media (prefers-reduced-motion: reduce) {
   .parts-product-card,.parts-product-skeleton > div { animation: none; transition: none; }
 }
+
+/* Parts catalogue development preview notice */
+.parts-demo-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border: 1px solid #f2c38f;
+  border-radius: 10px;
+  color: #85400e;
+  background: #fff7ed;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.parts-demo-notice strong { flex: 0 0 auto; font-weight: 800; }
+.parts-demo-notice span { color: #92531f; }

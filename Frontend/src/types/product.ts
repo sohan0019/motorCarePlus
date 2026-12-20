@@ -15,6 +15,8 @@ export type CatalogueProduct = {
   vehicle_type: ProductVehicleType;
   category?: { id?: number; name?: string };
   brand?: { id?: number; name?: string };
+  fits_model_ids?: string[];
+  created_at?: string;
 };
 
 export type CatalogueCategory = {
