@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AddToCartButton } from "@/components/home/add-to-cart-button";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";

@@ -11,6 +11,7 @@ export type CatalogueProduct = {
   market_price?: number | string | null;
   stock: number;
   image_url?: string | null;
+  gallery_images?: string[];
   product_type: ProductType;
   vehicle_type: ProductVehicleType;
   category?: { id?: number; name?: string };
