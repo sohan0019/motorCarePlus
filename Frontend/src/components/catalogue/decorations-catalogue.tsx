@@ -173,6 +173,28 @@ export function DecorationsCatalogue() {
     .flatMap((make) => (make.models ?? []).map((model) => ({ ...model, makeName: make.name, vehicleType: make.vehicle_type }))),
   [draftFilters.vehicleType, makes]);
 
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: keyof Filters; label: string }[] = [];
+    if (activeFilters.q.trim()) chips.push({ key: "q", label: `Search: ${activeFilters.q.trim()}` });
+    if (activeFilters.vehicleType !== "all") chips.push({ key: "vehicleType", label: activeFilters.vehicleType === "car" ? "Vehicle: Car" : "Vehicle: Bike" });
+    if (activeFilters.fitsModelId) {
+      const model = makes.flatMap((make) => (make.models ?? []).map((item) => ({ ...item, makeName: make.name })))
+        .find((item) => String(item.id) === activeFilters.fitsModelId);
+      chips.push({ key: "fitsModelId", label: model ? `Model: ${model.makeName} ${model.name}` : "Vehicle model selected" });
+    }
+    if (activeFilters.categoryId) {
+      const category = categories.find((item) => String(item.id) === activeFilters.categoryId);
+      chips.push({ key: "categoryId", label: `Category: ${category?.name ?? "Selected"}` });
+    }
+    if (activeFilters.brandId) {
+      const brand = brands.find((item) => String(item.id) === activeFilters.brandId);
+      chips.push({ key: "brandId", label: `Brand: ${brand?.name ?? "Selected"}` });
+    }
+    if (activeFilters.minPrice.trim()) chips.push({ key: "minPrice", label: `Min: ৳${activeFilters.minPrice}` });
+    if (activeFilters.maxPrice.trim()) chips.push({ key: "maxPrice", label: `Max: ৳${activeFilters.maxPrice}` });
+    return chips;
+  }, [activeFilters, brands, categories, makes]);
+
   function updateDraft<K extends keyof Filters>(key: K, value: Filters[K]) {
     setDraftFilters((current) => ({ ...current, [key]: value }));
   }
@@ -206,6 +228,30 @@ export function DecorationsCatalogue() {
     setDraftFilters((current) => ({ ...current, vehicleType: value, fitsModelId: "" }));
   }
 
+  function chooseQuickCategory(categoryId: string) {
+    const nextCategoryId = activeFilters.categoryId === categoryId ? "" : categoryId;
+    setActiveFilters((current) => ({ ...current, categoryId: nextCategoryId }));
+    setDraftFilters((current) => ({ ...current, categoryId: nextCategoryId }));
+    setPage(0);
+    setMobileFiltersOpen(false);
+  }
+
+  function removeActiveFilter(key: keyof Filters) {
+    const nextFilters = { ...activeFilters };
+    switch (key) {
+      case "q": nextFilters.q = ""; break;
+      case "vehicleType": nextFilters.vehicleType = "all"; nextFilters.fitsModelId = ""; break;
+      case "fitsModelId": nextFilters.fitsModelId = ""; break;
+      case "categoryId": nextFilters.categoryId = ""; break;
+      case "brandId": nextFilters.brandId = ""; break;
+      case "minPrice": nextFilters.minPrice = ""; break;
+      case "maxPrice": nextFilters.maxPrice = ""; break;
+    }
+    setActiveFilters(nextFilters);
+    setDraftFilters(nextFilters);
+    setPage(0);
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const startPage = Math.min(Math.max(0, page - 2), Math.max(0, totalPages - 5));
   const visiblePages = Array.from({ length: Math.min(5, totalPages) }, (_, index) => startPage + index);
@@ -233,7 +279,7 @@ export function DecorationsCatalogue() {
                 aria-expanded={mobileFiltersOpen}
                 onClick={() => setMobileFiltersOpen((open) => !open)}
               >
-                {mobileFiltersOpen ? "Hide filters" : "Show filters"}
+                {mobileFiltersOpen ? "Hide filters" : `Show filters${activeFilterChips.length ? ` (${activeFilterChips.length})` : ""}`}
                 <span aria-hidden="true">{mobileFiltersOpen ? "−" : "+"}</span>
               </button>
             </div>
@@ -297,6 +343,46 @@ export function DecorationsCatalogue() {
               <div className="parts-demo-notice" role="status">
                 <strong>Demo catalogue</strong>
                 <span>Sample decorations are shown for frontend development. Live inventory will appear when the backend is connected.</span>
+              </div>
+            ) : null}
+
+            {categories.length > 0 ? (
+              <div className="decoration-category-shortcuts" aria-label="Browse decoration categories">
+                <button
+                  className={!activeFilters.categoryId ? "is-active" : ""}
+                  type="button"
+                  aria-pressed={!activeFilters.categoryId}
+                  onClick={() => chooseQuickCategory("")}
+                >All decorations</button>
+                {categories.slice(0, 6).map((category) => {
+                  const categoryId = String(category.id);
+                  const selected = activeFilters.categoryId === categoryId;
+                  return (
+                    <button
+                      className={selected ? "is-active" : ""}
+                      type="button"
+                      key={category.id}
+                      aria-pressed={selected}
+                      onClick={() => chooseQuickCategory(categoryId)}
+                    >
+                      {category.name}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {activeFilterChips.length > 0 ? (
+              <div className="decoration-active-filters" aria-label="Active decoration filters">
+                <span className="decoration-active-filters-title">Active filters</span>
+                <div className="decoration-active-filter-list">
+                  {activeFilterChips.map((chip) => (
+                    <button type="button" key={chip.key} onClick={() => removeActiveFilter(chip.key)} aria-label={`Remove ${chip.label} filter`}>
+                      {chip.label}<span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                </div>
+                <button className="decoration-clear-active" type="button" onClick={clearFilters}>Clear all</button>
               </div>
             ) : null}
 
