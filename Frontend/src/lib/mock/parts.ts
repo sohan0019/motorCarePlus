@@ -296,3 +296,7 @@ export function getMockPartsPage(
     offset,
   };
 }
+
+export function getMockPartById(id: number): CatalogueProduct | null {
+  return mockParts.find((product) => product.id === id) ?? null;
+}

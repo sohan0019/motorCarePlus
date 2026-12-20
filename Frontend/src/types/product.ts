@@ -16,6 +16,7 @@ export type CatalogueProduct = {
   category?: { id?: number; name?: string };
   brand?: { id?: number; name?: string };
   fits_model_ids?: string[];
+  compatible_models?: Array<{ id?: number | string; name: string; make?: { id?: number; name: string } }>;
   created_at?: string;
 };
 

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { AddToCartButton } from "@/components/home/add-to-cart-button";
 import { formatTk } from "@/lib/utils/format";
 import type { CatalogueProduct } from "@/types/product";
@@ -29,9 +30,11 @@ export function ProductCard({
   demoMode?: boolean;
 }) {
   const inStock = product.stock > 0;
+  const detailHref = `/${product.product_type === "part" ? "parts" : "decorations"}/${product.id}`;
 
   return (
     <article className="parts-product-card">
+      <Link className="parts-product-photo-link" href={detailHref} aria-label={`View ${product.name}`}>
       <div className="parts-product-photo">
         {product.image_url ? (
           <Image
@@ -46,9 +49,10 @@ export function ProductCard({
           <span className="parts-product-photo-placeholder">Photo</span>
         )}
       </div>
+      </Link>
 
       <div className="parts-product-copy">
-        <h2 className="parts-product-name">{product.name}</h2>
+        <h2 className="parts-product-name"><Link href={detailHref}>{product.name}</Link></h2>
         <p className="parts-product-meta">
           {product.brand?.name ?? "Unbranded"} <span aria-hidden="true">·</span>{" "}
           {product.category?.name ?? "Parts"}
