@@ -869,3 +869,352 @@ body { background:#F7F9FC; color:#172B4D; }
 .guest-catalogue li > span { white-space:nowrap; font-size:12px; font-weight:700; color:#174a7e; }
 @media (max-width:900px) { .guest-dashboard { grid-template-columns:190px minmax(0,1fr); gap:18px; } .guest-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .guest-catalogue { grid-template-columns:1fr; } }
 @media (max-width:700px) { .guest-dashboard { grid-template-columns:1fr; padding-block:20px 40px; } .guest-dashboard-nav { grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px; } .guest-dashboard-main { gap:16px; } }
+
+/* Parts catalogue - responsive desktop, tablet and mobile layout */
+.parts-hero {
+  color: #fff;
+  background: #0b1f33;
+  border-bottom: 5px solid #f26b21;
+}
+.parts-hero-inner {
+  padding-top: 20px;
+  padding-bottom: 25px;
+}
+.parts-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 13px;
+  color: #c7d4e1;
+  font-size: 12px;
+}
+.parts-breadcrumb a { color: #fff; }
+.parts-breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.parts-hero h1 {
+  margin: 0 0 7px;
+  color: #fff;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+.parts-hero-inner > p:last-child {
+  margin: 0;
+  color: #d3deea;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.parts-catalogue-section {
+  min-height: 560px;
+  padding: 34px 0 50px;
+  background: #f0f0f0;
+}
+.parts-catalogue-layout {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+}
+.parts-filters {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d5d5d5;
+  border-radius: 12px;
+  background: #fff;
+}
+.parts-filter-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.parts-filter-heading-row h2 {
+  margin: 0;
+  color: #1a2433;
+  font-size: 15px;
+  font-weight: 800;
+}
+.parts-filter-toggle { display: none; }
+.parts-filter-content { display: grid; gap: 15px; }
+.parts-filter-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #202936;
+  font-size: 12px;
+  font-weight: 700;
+}
+.parts-filter-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  padding: 8px 11px;
+  border: 1px solid #d4d7dc;
+  border-radius: 999px;
+  outline: none;
+  color: #263445;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 450;
+}
+.parts-filter-control:focus,
+.parts-sort-control select:focus {
+  border-color: #1b5faa;
+  box-shadow: 0 0 0 3px #1b5faa1c;
+}
+.parts-filter-control:disabled { cursor: not-allowed; background: #f6f7f8; color: #8993a0; }
+.parts-vehicle-fieldset {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #202936;
+  font-size: 12px;
+}
+.parts-vehicle-fieldset legend { margin-bottom: 8px; font-weight: 700; }
+.parts-vehicle-fieldset label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.parts-vehicle-fieldset input { width: 14px; height: 14px; margin: 0; accent-color: #f26b21; }
+.parts-price-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.parts-apply-button { width: 100%; min-height: 40px; padding: 9px 14px; border-radius: 999px; background: #d9681f; font-size: 12px; }
+.parts-apply-button:hover { background: #bd5312; }
+.parts-clear-button {
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  color: #647184;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.parts-clear-button:hover { color: #0b1f33; text-decoration: underline; }
+.parts-filter-error,.parts-filter-note { margin: -4px 0 0; color: #b42318; font-size: 11px; line-height: 1.5; }
+.parts-filter-note { color: #667487; }
+.parts-results { min-width: 0; }
+.parts-results-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 42px;
+  margin-bottom: 20px;
+}
+.parts-results-count { margin: 0; color: #68717d; font-size: 12px; }
+.parts-sort-control select {
+  min-width: 150px;
+  min-height: 40px;
+  padding: 8px 32px 8px 12px;
+  border: 1px solid #d4d7dc;
+  border-radius: 10px;
+  outline: none;
+  color: #202936;
+  background: #fff;
+  font-size: 12px;
+}
+.parts-product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.parts-product-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid #d6d6d6;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 6px #0b1f3308;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.parts-product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px #0b1f3312;
+}
+.parts-product-photo {
+  position: relative;
+  display: grid;
+  min-height: 132px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #d9d8f3;
+  color: #27344a;
+}
+.parts-product-photo-image { object-fit: contain; padding: 8px; }
+.parts-product-photo-placeholder { color: #27344a; font-size: 12px; font-weight: 650; }
+.parts-product-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 10px 2px 1px;
+}
+.parts-product-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 3px;
+  color: #172333;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.parts-product-meta,.parts-product-fitment {
+  overflow: hidden;
+  margin: 0 0 3px;
+  color: #7a818a;
+  font-size: 10px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.parts-product-fitment { color: #89919b; }
+.parts-product-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0 10px;
+}
+.parts-product-price-row strong { color: #172333; font-size: 14px; font-weight: 850; }
+.parts-stock {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+.parts-stock.is-in-stock { color: #187249; background: #dff3e7; }
+.parts-stock.is-out-of-stock { color: #a83220; background: #fff0ed; }
+.parts-product-card .button {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #d9681f;
+  font-size: 12px;
+}
+.parts-product-card .button:hover { background: #bd5312; }
+.parts-product-skeleton {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 17px;
+  background: #fff;
+}
+.parts-product-skeleton > div {
+  height: 132px;
+  border-radius: 11px;
+  background: linear-gradient(90deg, #e6e5f5 25%, #f0effa 50%, #e6e5f5 75%);
+  background-size: 200% 100%;
+  animation: parts-skeleton-pulse 1.3s ease-in-out infinite;
+}
+.parts-product-skeleton > span { height: 10px; border-radius: 999px; background: #eceff2; }
+.parts-product-skeleton > span:last-child { width: 62%; }
+@keyframes parts-skeleton-pulse { to { background-position: -200% 0; } }
+.parts-state-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 46px 22px;
+  border: 1px solid #dedede;
+  border-radius: 15px;
+  background: #fff;
+  text-align: center;
+}
+.parts-state-card h2 { margin: 0; color: #172333; font-size: 19px; }
+.parts-state-card p { max-width: 420px; margin: 0 0 8px; color: #68717d; font-size: 13px; line-height: 1.6; }
+.parts-empty-icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; color: #bd5312; background: #fff0e6; font-size: 27px; }
+.parts-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 26px;
+}
+.parts-pagination button {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #d7dce2;
+  border-radius: 999px;
+  color: #263445;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.parts-pagination button:hover:not(:disabled) { border-color: #0b1f33; }
+.parts-pagination button.is-current { border-color: #0b1f33; color: #fff; background: #0b1f33; }
+.parts-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1100px) {
+  .parts-catalogue-layout { grid-template-columns: 235px minmax(0, 1fr); gap: 20px; }
+  .parts-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .parts-hero-inner { padding-top: 17px; padding-bottom: 21px; }
+  .parts-hero h1 { font-size: 27px; }
+  .parts-catalogue-section { padding: 22px 0 36px; }
+  .parts-catalogue-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .parts-filters { padding: 13px 15px; }
+  .parts-filter-heading-row { margin-bottom: 0; }
+  .parts-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 36px;
+    padding: 7px 11px;
+    border: 1px solid #d8dce2;
+    border-radius: 999px;
+    color: #263445;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+  }
+  .parts-filter-content { display: none; padding-top: 16px; }
+  .parts-filter-content.is-open { display: grid; }
+  .parts-results-toolbar { align-items: center; margin-bottom: 14px; }
+  .parts-product-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .parts-product-card { display: grid; grid-template-columns: minmax(105px, 38%) minmax(0, 1fr); gap: 12px; padding: 9px; border-radius: 14px; }
+  .parts-product-photo { min-height: 138px; height: 100%; }
+  .parts-product-copy { padding: 3px 1px; }
+  .parts-product-name { font-size: 13px; }
+  .parts-product-meta,.parts-product-fitment { font-size: 10px; }
+  .parts-product-price-row { flex-wrap: wrap; margin: 5px 0 8px; }
+  .parts-product-price-row strong { font-size: 13px; }
+  .parts-product-card .button { min-height: 36px; font-size: 11px; }
+  .parts-product-skeleton { grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: 138px; }
+  .parts-product-skeleton > div { grid-row: 1 / span 3; height: 138px; }
+  .parts-pagination { gap: 5px; margin-top: 20px; }
+  .parts-pagination button { min-width: 34px; min-height: 34px; padding: 6px 9px; }
+}
+@media (max-width: 420px) {
+  .parts-results-toolbar { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .parts-sort-control,.parts-sort-control select { width: 100%; }
+  .parts-product-card { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+  .parts-product-photo { min-height: 132px; }
+  .parts-product-price-row { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parts-product-card,.parts-product-skeleton > div { animation: none; transition: none; }
+}
