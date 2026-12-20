@@ -1425,3 +1425,133 @@ body { background:#F7F9FC; color:#172B4D; }
 @media (max-width:380px) {
   .product-detail-facts { grid-template-columns:1fr; }
 }
+/* Customer profile improvements */
+
+.profile-demo-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 12px 15px;
+  border: 1px solid #f1d2b4;
+  border-radius: 11px;
+  background: #fff8ef;
+  color: #80501f;
+  font-size: 12px;
+}
+
+.profile-demo-note strong {
+  font-weight: 850;
+}
+
+.profile-form-heading {
+  align-items: center;
+}
+
+.profile-form-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.profile-form-heading > div > span {
+  color: #7b8795;
+  font-size: 12px;
+}
+
+.profile-edit-button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid #d5e1ef;
+  border-radius: 9px;
+  background: #edf4fc;
+  color: #174a7e;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.profile-edit-button:hover {
+  background: #dceafa;
+}
+
+.profile-readonly-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.profile-detail-item {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e0e7ef;
+  border-radius: 11px;
+  background: #f9fbfd;
+}
+
+.profile-detail-item span {
+  color: #78899c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.profile-detail-item strong {
+  overflow-wrap: anywhere;
+  color: #102a43;
+  font-size: 14px;
+}
+
+.profile-form-panel form {
+  display: grid;
+  gap: 17px;
+}
+
+.profile-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-form-actions .button {
+  min-width: 145px;
+}
+
+.profile-cancel-button {
+  min-width: 100px !important;
+}
+
+.profile-success {
+  line-height: 1.6;
+}
+
+@media (max-width: 620px) {
+  .profile-readonly-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-form-heading {
+    align-items: flex-start;
+  }
+
+  .profile-edit-button {
+    width: 100%;
+  }
+
+  .profile-form-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .profile-form-actions .button {
+    width: 100%;
+  }
+
+  .profile-member-since {
+    margin-left: 73px;
+  }
+
+  .profile-demo-note {
+    line-height: 1.6;
+  }
+}
