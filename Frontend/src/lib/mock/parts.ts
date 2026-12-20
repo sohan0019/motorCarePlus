@@ -300,3 +300,23 @@ export function getMockPartsPage(
 export function getMockPartById(id: number): CatalogueProduct | null {
   return mockParts.find((product) => product.id === id) ?? null;
 }
+export function getRelatedMockParts(id: number, limit = 4): CatalogueProduct[] {
+  const current = mockParts.find((item) => item.id === id);
+  const candidates = mockParts.filter((item) => item.id !== id);
+
+  if (!current) return candidates.slice(0, limit);
+
+  return candidates
+    .sort((a, b) => {
+      const scoreA =
+        Number(a.category?.id === current.category?.id) +
+        Number(a.vehicle_type === current.vehicle_type);
+
+      const scoreB =
+        Number(b.category?.id === current.category?.id) +
+        Number(b.vehicle_type === current.vehicle_type);
+
+      return scoreB - scoreA;
+    })
+    .slice(0, limit);
+}
