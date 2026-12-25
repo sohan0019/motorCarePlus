@@ -2,8 +2,10 @@ import { env } from "@/lib/env";
 import { readAccessToken } from "@/lib/auth/cookies";
 import { ApiError, getApiErrorMessage } from "@/lib/api/errors";
 import type { ApiResult } from "@/types/api";
+import { connection } from "next/server";
 
 export async function serverFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  await connection();
   const token = await readAccessToken();
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);

@@ -133,7 +133,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
       </p>
       {loginType === "user" ? (
         <p className="auth-switch">
-          New to MotorCare+? <Link href="/register">Create an account</Link>
+          New to MotorCare+? <Link href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}>Create an account</Link>
         </p>
       ) : null}
     </div>

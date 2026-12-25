@@ -25,7 +25,7 @@ export function QuickBooking() {
     router.push(`/book?${query.toString()}`);
   }
   return <form className="quick-booking card" onSubmit={continueToBooking}>
-    <div className="quick-booking-title"><h2>Quick booking</h2><p className="muted">Check free times in a few clicks.</p></div>
+    <div className="quick-booking-title"><div><h2>Quick booking</h2><p className="muted">Check free times in a few clicks.</p></div><span className="quick-booking-badge"><i aria-hidden="true" />FREE SLOT CHECK</span></div>
     <div className="vehicle-toggle" role="group" aria-label="Choose a vehicle type"><button type="button" className={type === "car" ? "active" : ""} aria-pressed={type === "car"} onClick={() => { setType("car"); setService(""); }}>Car</button><button type="button" className={type === "bike" ? "active" : ""} aria-pressed={type === "bike"} onClick={() => { setType("bike"); setService(""); }}>Bike</button></div>
     <label className="field" htmlFor="quick-service"><select className="input" id="quick-service" value={service} onChange={(event) => setService(event.target.value)} required disabled={loading.services || !!errors.services}><option value="">{loading.services ? "Loading services…" : errors.services ? "Services unavailable" : "Choose a service"}</option>{available.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <label className="field" htmlFor="quick-date"><input className="input" id="quick-date" type="date" min={today || undefined} value={date} onChange={(event) => setDate(event.target.value)} required /></label>

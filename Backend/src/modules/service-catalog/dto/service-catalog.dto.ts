@@ -81,6 +81,10 @@ export class CreateServiceDto {
 
 export class UpdateServiceDto {
   @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   category_id?: number;

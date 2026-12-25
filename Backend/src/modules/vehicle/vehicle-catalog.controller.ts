@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { VehicleService } from './vehicle.service';
-import { CreateMakeDto, CreateModelDto, GetMakesQueryDto, GetModelsQueryDto, } from './dto/vehicle.dto';
+import { CreateMakeDto, CreateModelDto, GetMakesQueryDto, GetModelsQueryDto, UpdateMakeDto, UpdateModelDto, } from './dto/vehicle.dto';
 import { RoleEnum } from '../../common/enums/role.enum';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guard';
@@ -27,6 +27,20 @@ export class VehicleCatalogController {
     return this.vehicleService.createMake(createMakeDto);
   }
 
+  @Patch('makes/:id')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  updateMake(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMakeDto) {
+    return this.vehicleService.updateMake(id, dto);
+  }
+
+  @Delete('makes/:id')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  removeMake(@Param('id', ParseUUIDPipe) id: string) {
+    return this.vehicleService.removeMake(id);
+  }
+
   @Get('models')
   findAllModels(@Query() query: GetModelsQueryDto) {
     return this.vehicleService.findAllModels(query);
@@ -37,5 +51,19 @@ export class VehicleCatalogController {
   @Roles(RoleEnum.ADMIN)
   createModel(@Body() createModelDto: CreateModelDto) {
     return this.vehicleService.createModel(createModelDto);
+  }
+
+  @Patch('models/:id')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  updateModel(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateModelDto) {
+    return this.vehicleService.updateModel(id, dto);
+  }
+
+  @Delete('models/:id')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  removeModel(@Param('id', ParseUUIDPipe) id: string) {
+    return this.vehicleService.removeModel(id);
   }
 }

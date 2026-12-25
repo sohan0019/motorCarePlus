@@ -34,7 +34,7 @@ export function AdminUsersWorkspace() {
   useEffect(() => {
     let active = true;
 
-    clientFetch<UserResponse>("users?take=100&skip=0")
+    clientFetch<UserResponse>("users?limit=100&offset=0")
       .then((result) => {
         if (active) {
           setUsers(result.data ?? []);

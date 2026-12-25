@@ -72,7 +72,11 @@ const makeFindOption = function (
   if (query.filters)
     throw { message: "Invalid Query String. filters is a reserved word" };
   const findOption: CustomFindManyOptions = {};
-  let { q, attributes, include, limit, offset, sortBy, ...filters } = query;
+  // `take`/`skip` are TypeORM's names for `limit`/`offset`. Accept both forms
+  // so older clients don't accidentally turn pagination into entity filters.
+  let { q, attributes, include, limit, offset, take, skip, sortBy, ...filters } = query;
+  limit = limit ?? take;
+  offset = offset ?? skip;
 
   //if columns to select are specified then return them only
   if (attributes) {

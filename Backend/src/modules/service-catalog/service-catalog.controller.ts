@@ -1,11 +1,14 @@
-import { Body, Controller, Delete, Get, Param, ParseEnumPipe, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseEnumPipe, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { OptionalJwtGuard } from '../../common/guard';
 import { ServiceCatalogService } from './service-catalog.service';
 import { CreateServiceDto, UpdateServiceDto } from './dto/service-catalog.dto';
 import { VehicleTypeEnum } from '../../common/enums/vehicle-type.enum';
 import { RolesGuard } from '@/src/common/guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RoleEnum } from '../../common/enums/role.enum';
+import type { AuthUser } from '../auth/jwt.strategy';
+import { isAdminUser } from '../../common/helpers/admin.helper';
 
 @Controller('services')
 export class ServiceCatalogController {
@@ -14,6 +17,7 @@ export class ServiceCatalogController {
 
 
   @Get()
+  @UseGuards(OptionalJwtGuard)
   findAll(@Query('category_id', new ParseIntPipe({ optional: true }))
     categoryId?: number,
 
@@ -25,11 +29,24 @@ export class ServiceCatalogController {
 
     @Query('search')
     search?: string,
+    @Query('include_inactive')
+    includeInactive?: string,
+    @Query('include_count')
+    includeCount?: string,
+    @Query('limit', new ParseIntPipe({ optional: true }))
+    limit?: number,
+    @Query('offset', new ParseIntPipe({ optional: true }))
+    offset?: number,
+    @Req() req?: { user?: AuthUser | null },
   ) {
     return this.serviceCatalogService.findAll(
       categoryId,
       vehicleType,
       search,
+      isAdminUser(req?.user) && includeInactive === 'true',
+      includeCount === 'true',
+      limit,
+      offset,
     );
   }
 

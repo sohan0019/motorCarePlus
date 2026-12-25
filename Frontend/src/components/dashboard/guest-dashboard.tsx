@@ -28,7 +28,7 @@ export function GuestDashboard() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      loadCatalogue<HomeService>("services?limit=3"),
+      loadCatalogue<HomeService>("services?limit=3&include_count=true"),
       loadCatalogue<HomeProduct>("parts?limit=3&sort_by=created_at&sort_order=desc"),
       loadCatalogue<HomeProduct>("decorations?limit=3&sort_by=created_at&sort_order=desc"),
     ]).then(([services, parts, decorations]) => {

@@ -14,12 +14,6 @@ type VehicleMakeRow = {
   models?: MakeModel[];
 };
 type Tab = "categories" | "brands" | "vehicles";
-type CatalogueData = {
-  categories: CatalogueCategory[];
-  brands: CatalogueBrand[];
-  makes: VehicleMakeRow[];
-};
-
 export function AdminCatalogueWorkspace() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("categories");
@@ -41,6 +35,10 @@ export function AdminCatalogueWorkspace() {
   const [makeModels, setMakeModels] = useState("");
   const [modelMakeId, setModelMakeId] = useState("");
   const [modelName, setModelName] = useState("");
+  const [editingMakeId, setEditingMakeId] = useState<string | null>(null);
+  const [editingMakeName, setEditingMakeName] = useState("");
+  const [editingModelId, setEditingModelId] = useState<string | null>(null);
+  const [editingModelName, setEditingModelName] = useState("");
   const [saving, setSaving] = useState(false);
 
   // Fetch data inside promise callbacks so state updates happen asynchronously,
@@ -58,7 +56,7 @@ export function AdminCatalogueWorkspace() {
         setCategories(categoryRows ?? []);
         setBrands(brandRows ?? []);
         setMakes(makeRows ?? []);
-        setModelMakeId((current) => current || makeRows?.[0]?.id || "");
+        setModelMakeId((current) => makeRows?.some((make) => make.id === current) ? current : makeRows?.[0]?.id || "");
         setError("");
       })
       .catch((caught: unknown) => {
@@ -83,6 +81,8 @@ export function AdminCatalogueWorkspace() {
     setLoading(true);
     setReloadKey((current) => current + 1);
   }
+
+  const selectedMake = makes.find((make) => make.id === modelMakeId) ?? makes[0];
 
   async function saveCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -187,6 +187,50 @@ export function AdminCatalogueWorkspace() {
     }
   }
 
+  async function saveMakeEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingMakeId || !editingMakeName.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await clientFetch(`vehicles/catalog/makes/${editingMakeId}`, { method: "PATCH", body: JSON.stringify({ name: editingMakeName.trim() }) });
+      setEditingMakeId(null);
+      refreshCatalogue();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not update vehicle make.");
+    } finally { setSaving(false); }
+  }
+
+  async function deleteMake(make: VehicleMakeRow) {
+    if (!window.confirm(`Delete ${make.name}? Makes with models cannot be deleted.`)) return;
+    try {
+      await clientFetch(`vehicles/catalog/makes/${make.id}`, { method: "DELETE" });
+      refreshCatalogue();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not delete vehicle make."); }
+  }
+
+  async function saveModelEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingModelId || !editingModelName.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await clientFetch(`vehicles/catalog/models/${editingModelId}`, { method: "PATCH", body: JSON.stringify({ name: editingModelName.trim() }) });
+      setEditingModelId(null);
+      refreshCatalogue();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not update vehicle model.");
+    } finally { setSaving(false); }
+  }
+
+  async function deleteModel(model: MakeModel) {
+    if (!window.confirm(`Delete ${model.name}? Models used by saved vehicles or products cannot be deleted.`)) return;
+    try {
+      await clientFetch(`vehicles/catalog/models/${model.id}`, { method: "DELETE" });
+      refreshCatalogue();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not delete vehicle model."); }
+  }
+
   return (
     <section className="admin-workspace">
       <header className="admin-workspace-heading">
@@ -195,7 +239,7 @@ export function AdminCatalogueWorkspace() {
           <h1>Catalogue management</h1>
           <p>Manage product categories, brands and vehicle compatibility data.</p>
         </div>
-        <button className="button button-secondary" type="button" onClick={refreshCatalogue} disabled={loading}>
+        <button className="button button-secondary !text-white" type="button" onClick={refreshCatalogue} disabled={loading}>
           {loading ? "Loading..." : "Refresh"}
         </button>
       </header>
@@ -221,9 +265,9 @@ export function AdminCatalogueWorkspace() {
                   <div className="admin-form-actions"><button className="button button-accent" type="submit" disabled={saving}>{saving ? "Saving..." : editingCategory === null ? "Add category" : "Save category"}</button>{editingCategory !== null && <button className="button button-secondary" type="button" onClick={() => { setEditingCategory(null); setCategoryName(""); }}>Cancel</button>}</div>
                 </form>
               </section>
-              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Category</th><th>Type</th><th>Parent</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                {categories.map((category) => <tr key={category.id}><td><strong>{category.name}</strong><small>#{category.id}</small></td><td>{category.product_type}</td><td>{category.parent_id ?? "Root"}</td><td><span className={`admin-status ${category.is_active ? "status-completed" : "status-cancelled"}`}>{category.is_active ? "Active" : "Inactive"}</span></td><td><div className="admin-row-actions"><button type="button" onClick={() => { setEditingCategory(category.id); setCategoryName(category.name); setCategoryType(category.product_type); }}>Edit</button><button type="button" onClick={() => void toggleCategory(category)}>{category.is_active ? "Deactivate" : "Activate"}</button></div></td></tr>)}
--                {categories.length === 0 && <tr><td colSpan={5}>No categories found.</td></tr>}
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Category</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                {categories.map((category) => <tr key={category.id}><td><strong>{category.name}</strong><small>#{category.id}</small></td><td>{category.product_type}</td><td><span className={`admin-status ${category.is_active ? "status-completed" : "status-cancelled"}`}>{category.is_active ? "Active" : "Inactive"}</span></td><td><div className="admin-row-actions"><button type="button" onClick={() => { setEditingCategory(category.id); setCategoryName(category.name); setCategoryType(category.product_type); }}>Edit</button><button type="button" onClick={() => void toggleCategory(category)}>{category.is_active ? "Deactivate" : "Activate"}</button></div></td></tr>)}
+                {categories.length === 0 && <tr><td colSpan={4}>No categories found.</td></tr>}
               </tbody></table></div>
             </>
           )}
@@ -240,7 +284,7 @@ export function AdminCatalogueWorkspace() {
               </section>
               <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Brand</th><th>Logo</th><th>Actions</th></tr></thead><tbody>
                 {brands.map((brand) => <tr key={brand.id}><td><strong>{brand.name}</strong><small>#{brand.id}</small></td><td>{brand.logo_url ? <a href={brand.logo_url} target="_blank" rel="noreferrer">View logo</a> : "—"}</td><td><div className="admin-row-actions"><button type="button" onClick={() => { setEditingBrand(brand.id); setBrandName(brand.name); setBrandLogo(brand.logo_url ?? ""); }}>Edit</button></div></td></tr>)}
--                {brands.length === 0 && <tr><td colSpan={3}>No brands found.</td></tr>}
+                {brands.length === 0 && <tr><td colSpan={3}>No brands found.</td></tr>}
               </tbody></table></div>
             </>
           )}
@@ -249,28 +293,33 @@ export function AdminCatalogueWorkspace() {
             <>
               <div className="admin-catalogue-two-col">
                 <section className="admin-panel admin-form-panel">
-                  <div className="admin-panel-heading"><div><h2>Add vehicle make</h2><p>You can add initial models on separate lines.</p></div></div>
-                  <form className="admin-form-grid" onSubmit={saveMake}>
-                    <label><span>Make name</span><input value={makeName} onChange={(event) => setMakeName(event.target.value)} required maxLength={100} /></label>
-                    <label><span>Vehicle type</span><select value={makeType} onChange={(event) => setMakeType(event.target.value as "car" | "bike")}><option value="car">Car</option><option value="bike">Bike</option></select></label>
-                    <label className="admin-form-wide"><span>Models (one per line)</span><textarea rows={4} value={makeModels} onChange={(event) => setMakeModels(event.target.value)} placeholder={"Corolla\nYaris"} /></label>
-                    <div className="admin-form-actions admin-form-wide"><button className="button button-accent" type="submit" disabled={saving}>{saving ? "Saving..." : "Add make"}</button></div>
-                  </form>
+                  <div className="admin-panel-heading"><div><h2>Makes</h2><p>Select a make to view and manage its models.</p></div><span className="admin-workspace-count">{makes.length} makes</span></div>
+                  <div className="admin-table-wrap"><table className="admin-table admin-makes-table"><thead><tr><th>Make</th><th>Type</th><th>Models</th><th>Actions</th></tr></thead><tbody>
+                    {makes.map((make) => <tr key={make.id} onClick={() => setModelMakeId(make.id)} className={`admin-make-row ${selectedMake?.id === make.id ? "is-selected" : ""}`} aria-selected={selectedMake?.id === make.id}><td>{editingMakeId === make.id ? <form className="admin-inline-edit" onSubmit={saveMakeEdit} onClick={(event) => event.stopPropagation()}><input aria-label={`Edit ${make.name}`} value={editingMakeName} onChange={(event) => setEditingMakeName(event.target.value)} autoFocus /><button type="submit" disabled={saving}>Save</button><button type="button" onClick={() => setEditingMakeId(null)}>Cancel</button></form> : <strong>{make.name}</strong>}</td><td><span className="admin-status status-confirmed">{make.vehicle_type}</span></td><td>{make.models?.length ?? 0}</td><td><div className="admin-row-actions" onClick={(event) => event.stopPropagation()}><button type="button" onClick={() => { setEditingMakeId(make.id); setEditingMakeName(make.name); }}>Edit</button>{!make.models?.length && <button type="button" className="danger" onClick={() => void deleteMake(make)}>Delete</button>}</div></td></tr>)}
+                    {makes.length === 0 && <tr><td colSpan={4}>No vehicle makes found. Add one below.</td></tr>}
+                  </tbody></table></div>
+                  <div className="admin-add-make">
+                    <h3>Add make</h3>
+                    <form className="admin-form-grid admin-form-grid-compact" onSubmit={saveMake}>
+                      <label><span>Make name</span><input value={makeName} onChange={(event) => setMakeName(event.target.value)} required maxLength={100} /></label>
+                      <label><span>Vehicle type</span><select value={makeType} onChange={(event) => setMakeType(event.target.value as "car" | "bike")}><option value="car">Car</option><option value="bike">Bike</option></select></label>
+                      <div className="admin-form-actions admin-form-wide"><button className="button button-accent" type="submit" disabled={saving}>{saving ? "Saving..." : "+ Add make"}</button></div>
+                    </form>
+                  </div>
                 </section>
                 <section className="admin-panel admin-form-panel">
-                  <div className="admin-panel-heading"><div><h2>Add vehicle model</h2><p>Add a model to an existing make.</p></div></div>
+                  <div className="admin-panel-heading"><div><p className="eyebrow">{selectedMake ? selectedMake.vehicle_type.toUpperCase() : "VEHICLE CATALOGUE"}</p><h2>Models{selectedMake ? ` of ${selectedMake.name}` : ""}</h2><p>{selectedMake ? `${selectedMake.models?.length ?? 0} models in this make` : "Select a make to manage its models."}</p></div></div>
+                  <div className="admin-model-list">
+                    {selectedMake?.models?.length ? selectedMake.models.map((model) => <div className="admin-model-row" key={model.id}>{editingModelId === model.id ? <form className="admin-inline-edit" onSubmit={saveModelEdit}><input aria-label={`Edit ${model.name}`} value={editingModelName} onChange={(event) => setEditingModelName(event.target.value)} autoFocus /><button type="submit" disabled={saving}>Save</button><button type="button" onClick={() => setEditingModelId(null)}>Cancel</button></form> : <><span>{model.name}</span><div className="admin-row-actions"><button type="button" onClick={() => { setEditingModelId(model.id); setEditingModelName(model.name); }}>Edit</button><button type="button" className="danger" onClick={() => void deleteModel(model)}>Delete</button></div></>}</div>) : <p className="admin-empty">No models added to this make yet.</p>}
+                  </div>
+                  <div className="admin-add-make"><h3>Add model</h3>
                   <form className="admin-form-grid" onSubmit={saveModel}>
-                    <label className="admin-form-wide"><span>Vehicle make</span><select value={modelMakeId} onChange={(event) => setModelMakeId(event.target.value)} required><option value="">Select make</option>{makes.map((make) => <option key={make.id} value={make.id}>{make.name} ({make.vehicle_type})</option>)}</select></label>
-                    <label className="admin-form-wide"><span>Model name</span><input value={modelName} onChange={(event) => setModelName(event.target.value)} required maxLength={100} /></label>
-                    <div className="admin-form-actions admin-form-wide"><button className="button button-accent" type="submit" disabled={saving || !makes.length}>{saving ? "Saving..." : "Add model"}</button></div>
+                    <label className="admin-form-wide"><span>Model name</span><input value={modelName} onChange={(event) => setModelName(event.target.value)} required maxLength={100} disabled={!selectedMake} placeholder={selectedMake ? "e.g. Corolla" : "Choose a make first"} /></label>
+                    <div className="admin-form-actions admin-form-wide"><button className="button button-accent" type="submit" disabled={saving || !selectedMake}>{saving ? "Saving..." : "+ Add model"}</button></div>
                   </form>
+                  </div>
                 </section>
               </div>
-              <div className="admin-make-grid">
-                {makes.map((make) => <article className="admin-panel admin-make-card" key={make.id}><div><span className="admin-status status-confirmed">{make.vehicle_type}</span><h3>{make.name}</h3></div><p>{make.models?.length ?? 0} models</p><ul>{make.models?.map((model) => <li key={model.id}>{model.name}</li>)}</ul></article>)}
-                {makes.length === 0 && <div className="admin-panel admin-empty">No vehicle makes found.</div>}
-              </div>
-              <p className="admin-catalogue-note">Vehicle makes and models can be created here. Editing or deleting them requires additional backend endpoints.</p>
             </>
           )}
         </>

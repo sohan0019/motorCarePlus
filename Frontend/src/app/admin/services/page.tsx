@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { ErrorState } from "@/components/feedback/error-state";
 import { LoadingState } from "@/components/feedback/loading-state";
 import { useToast } from "@/components/feedback/toast-provider";
@@ -25,10 +27,15 @@ type Service = {
 type FormState = { name: string; category_id: string; vehicle_type: VehicleType; price: string; duration_minutes: string; warranty_days: string; inclusions: string[] };
 
 const VEHICLES: Record<VehicleType, string> = { car: "Car", bike: "Bike", both: "Car & bike" };
+const PAGE_SIZE = 10;
+function visiblePageNumbers(current: number, total: number) {
+  const start = Math.max(1, Math.min(current - 2, total - 4));
+  return Array.from({ length: Math.min(total, 5) }, (_, index) => start + index);
+}
 const th = "px-4 py-4 text-left text-[17px] font-medium text-black";
 const td = "px-4 py-4 text-left text-[15px] text-black align-middle";
 const input = "w-full rounded-full border border-[#BDBDBD] bg-white px-4 py-2.5 text-[16px] text-black placeholder:text-[#9A9A9A] disabled:cursor-wait disabled:opacity-60";
-const primary = "cursor-pointer rounded-full border border-[#B8622E] bg-[#C8703A] px-6 py-2.5 text-[17px] font-semibold text-black transition hover:bg-[#B8622E] disabled:cursor-wait disabled:opacity-60";
+const primary = "cursor-pointer rounded-[12px] border border-[#F26B21] bg-[#F26B21] px-6 py-3 text-[16px] font-bold text-white transition hover:border-[#DD5C18] hover:bg-[#DD5C18] disabled:cursor-wait disabled:opacity-60";
 
 function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -60,29 +67,45 @@ function Field({ label, htmlFor, error, children }: { label: string; htmlFor: st
 }
 
 export default function AdminServicesPage() {
-  const { data: services, error, reload } = useApi<Service[]>("services");
+  const pathname = usePathname();
+  const router = useRouter();
+  const isCreatePage = pathname.endsWith("/new");
+  const { data: services, error, reload } = useApi<Service[]>("services?include_inactive=true");
   const { data: categories } = useApi<ServiceCategory[]>("service-categories");
-  const [mode, setMode] = useState<"edit" | "create">("edit");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [editing, setEditing] = useState<Service | null>(null);
+  const [page, setPage] = useState(1);
 
   if (error && !services) return <ErrorState message={error} onRetry={reload} />;
   if (!services) return <LoadingState label="Loading services…" />;
 
   const list = Array.isArray(services) ? services : [];
-  const selected = list.find((service) => service.id === selectedId) ?? list[0];
-  const formKey = mode === "create" ? "new" : String(selected?.id ?? "none");
+  const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visiblePages = visiblePageNumbers(currentPage, pageCount);
+  const pageServices = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const firstResult = list.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(currentPage * PAGE_SIZE, list.length);
 
   return (
     <section>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <h1 className="m-0 text-[32px] font-bold text-black">Services</h1>
-        <button type="button" onClick={() => setMode("create")} className="cursor-pointer rounded-full border border-[#B8622E] bg-[#C8703A] px-5 py-2 text-[16px] font-semibold text-black hover:bg-[#B8622E]">
-          + Add service
-        </button>
+        <div>
+          <h1 className="m-0 text-[32px] font-bold text-black">{isCreatePage ? "Add service" : "Services"}</h1>
+          {isCreatePage && <p className="mt-2 text-[15px] text-[#62758A]">Add a service to your workshop catalogue.</p>}
+        </div>
+        {isCreatePage ? <Link href="/admin/services" className="inline-flex items-center gap-2 rounded-[12px] border border-[#F26B21] bg-[#F26B21] px-5 py-3 text-[16px] font-bold !text-white transition hover:border-[#DD5C18] hover:bg-[#DD5C18]"><span aria-hidden="true">←</span>Back to services</Link> : <Link href="/admin/services/new" className="inline-flex items-center gap-2 rounded-[12px] border border-[#F26B21] bg-[#F26B21] px-5 py-3 text-[16px] font-bold !text-white transition hover:border-[#DD5C18] hover:bg-[#DD5C18]"><span aria-hidden="true">＋</span>Add service</Link>}
       </div>
 
-      <div className="overflow-x-auto rounded-[24px] border border-[#E0E0E0] bg-white">
-        <table className="w-full min-w-[720px] border-collapse">
+      {isCreatePage && <ServiceForm
+        key="new-service"
+        categories={categories ?? []}
+        onCancel={() => router.push("/admin/services")}
+        onSaved={() => router.push("/admin/services")}
+        onDeactivated={() => router.push("/admin/services")}
+      />}
+
+      {!isCreatePage && <div className="overflow-x-auto rounded-[24px] border border-[#E0E0E0] bg-white">
+        <table className="w-full min-w-[840px] border-collapse">
           <thead>
             <tr className="border-b border-[#C9C9C9]">
               <th scope="col" className={th}>Name</th>
@@ -91,26 +114,16 @@ export default function AdminServicesPage() {
               <th scope="col" className={th}>Duration</th>
               <th scope="col" className={th}>Price</th>
               <th scope="col" className={th}>Status</th>
+              <th scope="col" className={th}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {list.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-[15px] text-[#8A8A8A]">No services yet. Use “Add service” to create one.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-[15px] text-[#8A8A8A]">No services yet. Use “Add service” to create one.</td></tr>
             ) : (
-              list.map((service) => {
-                const isSelected = mode === "edit" && selected?.id === service.id;
-                return (
-                  <tr
-                    key={service.id}
-                    onClick={() => {
-                      setMode("edit");
-                      setSelectedId(service.id);
-                    }}
-                    className={`cursor-pointer border-t border-[#C9C9C9] first:border-t-0 hover:bg-[#F6F8FC] ${isSelected ? "bg-[#EEF3FB]" : ""}`}
-                  >
-                    <td className={`${td} font-semibold`}>
-                      <button type="button" aria-pressed={isSelected} className="cursor-pointer border-0 bg-transparent p-0 text-left font-semibold text-black" onClick={() => { setMode("edit"); setSelectedId(service.id); }}>{service.name}</button>
-                    </td>
+              pageServices.map((service) => (
+                  <tr key={service.id} className="border-t border-[#C9C9C9] first:border-t-0 hover:bg-[#F6F8FC]">
+                    <td className={`${td} font-semibold`}>{service.name}</td>
                     <td className={td}>{service.category?.name ?? "—"}</td>
                     <td className={td}>{VEHICLES[service.vehicle_type] ?? service.vehicle_type}</td>
                     <td className={td}>{formatDuration(service.duration_minutes)}</td>
@@ -120,38 +133,36 @@ export default function AdminServicesPage() {
                         {service.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
+                    <td className={td}><button type="button" onClick={() => setEditing(service)} className="cursor-pointer rounded-[9px] border border-[#D8E2EF] bg-[#F7FAFF] px-4 py-2 text-[14px] font-semibold text-[#174A7E] hover:bg-[#EAF2FB]">Edit</button></td>
                   </tr>
-                );
-              })
+              ))
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
 
-      <ServiceForm
-        key={formKey}
-        service={mode === "edit" ? selected : undefined}
-        categories={categories ?? []}
-        onSaved={(id) => {
-          setMode("edit");
-          if (id) setSelectedId(id);
-          reload();
-        }}
-        onDeactivated={() => {
-          setMode("edit");
-          setSelectedId(null);
-          reload();
-        }}
-      />
+      {!isCreatePage && list.length > PAGE_SIZE && <nav className="admin-pagination" aria-label="Service pages">
+        <p className="admin-pagination-range">Showing {firstResult}–{lastResult} of {list.length} services</p>
+        <div className="admin-pagination-controls">
+        <button type="button" className="admin-page-pill admin-page-direction" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage === 1}>Previous</button>
+        {visiblePages.map((pageNumber) => <button key={pageNumber} type="button" className={`admin-page-pill ${pageNumber === currentPage ? "is-current" : ""}`} aria-label={`Page ${pageNumber}`} aria-current={pageNumber === currentPage ? "page" : undefined} onClick={() => setPage(pageNumber)}>{pageNumber}</button>)}
+        <button type="button" className="admin-page-pill admin-page-direction" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={currentPage >= pageCount}>Next</button>
+        </div>
+      </nav>}
+
+      {editing && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F33]/55 p-4" onClick={(event) => { if (event.target === event.currentTarget) setEditing(null); }}>
+        <ServiceForm key={editing.id} service={editing} categories={categories ?? []} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} onDeactivated={() => { setEditing(null); reload(); }} />
+      </div>}
     </section>
   );
 }
 
-function ServiceForm({ service, categories, onSaved, onDeactivated }: {
+function ServiceForm({ service, categories, onSaved, onDeactivated, onCancel }: {
   service?: Service;
   categories: ServiceCategory[];
   onSaved: (id?: number) => void;
   onDeactivated: () => void;
+  onCancel: () => void;
 }) {
   const uid = useId();
   const { toast } = useToast();
@@ -204,13 +215,15 @@ function ServiceForm({ service, categories, onSaved, onDeactivated }: {
     }
   }
 
-  async function deactivate() {
-    if (!service || !window.confirm(`Deactivate “${service.name}”? Customers will no longer see it.`)) return;
+  async function toggleActive() {
+    if (!service) return;
+    if (service.is_active && !window.confirm(`Deactivate “${service.name}”? Customers will no longer see it.`)) return;
     setBusy("deactivate");
     setMessage("");
     try {
-      await clientFetch(`services/${service.id}`, { method: "DELETE" });
-      toast("Service deactivated.");
+      if (service.is_active) await clientFetch(`services/${service.id}`, { method: "DELETE" });
+      else await clientFetch(`services/${service.id}`, { method: "PATCH", body: JSON.stringify({ is_active: true }) });
+      toast(service.is_active ? "Service deactivated." : "Service reactivated.");
       onDeactivated();
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "Could not deactivate this service.");
@@ -220,8 +233,8 @@ function ServiceForm({ service, categories, onSaved, onDeactivated }: {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6 grid max-w-[440px] gap-4 rounded-[24px] border border-[#E0E0E0] bg-white p-6" aria-label={editing ? "Edit service" : "Add service"}>
-      <h2 className="m-0 text-[24px] font-bold text-black">{editing ? "Edit service" : "Add service"}</h2>
+    <form onSubmit={submit} noValidate className={`${editing ? "max-h-[90vh] w-full max-w-[620px] overflow-y-auto" : "w-full max-w-[760px]"} grid gap-4 rounded-[24px] border border-[#E0E0E0] bg-white p-6 shadow-2xl`} aria-label={editing ? "Edit service" : "Add service"} role={editing ? "dialog" : undefined} aria-modal={editing ? true : undefined}>
+      <div className="flex items-center justify-between gap-4"><h2 className="m-0 text-[24px] font-bold text-black">{editing ? "Edit service" : "Service details"}</h2><button type="button" aria-label="Close form" onClick={onCancel} className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[#DDE3EA] bg-white text-[22px] leading-none text-[#53677D] hover:bg-[#F5F7FA]">×</button></div>
 
       <Field label="Name" htmlFor={`${uid}-name`} error={errors.name}>
         <input id={`${uid}-name`} className={input} value={form.name} onChange={(event) => set("name", event.target.value)} maxLength={150} />
@@ -279,9 +292,10 @@ function ServiceForm({ service, categories, onSaved, onDeactivated }: {
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy !== null} className={primary}>{busy === "save" ? "Saving…" : editing ? "Save changes" : "Create service"}</button>
+        <button type="button" onClick={onCancel} disabled={busy !== null} className="cursor-pointer rounded-full border border-[#DDE3EA] bg-white px-5 py-2.5 text-[16px] font-medium text-[#40546A] hover:bg-[#F5F7FA]">Cancel</button>
         {editing ? (
-          <button type="button" onClick={deactivate} disabled={busy !== null} className="cursor-pointer rounded-full border border-[#D14343] bg-white px-5 py-2.5 text-[16px] font-medium text-[#C93A3A] hover:bg-[#FFF3F3] disabled:cursor-wait disabled:opacity-60">
-            {busy === "deactivate" ? "Deactivating…" : "Deactivate"}
+          <button type="button" onClick={toggleActive} disabled={busy !== null} className={`cursor-pointer rounded-full border bg-white px-5 py-2.5 text-[16px] font-medium disabled:cursor-wait disabled:opacity-60 ${service?.is_active ? "border-[#D14343] text-[#C93A3A] hover:bg-[#FFF3F3]" : "border-[#16804B] text-[#16804B] hover:bg-[#E8F7EF]"}`}>
+            {busy === "deactivate" ? (service?.is_active ? "Deactivating…" : "Reactivating…") : service?.is_active ? "Deactivate" : "Reactivate"}
           </button>
         ) : null}
       </div>

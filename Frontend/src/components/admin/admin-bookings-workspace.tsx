@@ -59,7 +59,7 @@ export function AdminBookingsWorkspace() {
   useEffect(() => {
     let active = true;
 
-    clientFetch<BookingResponse>("bookings?take=100&skip=0")
+    clientFetch<BookingResponse>("bookings?limit=100&offset=0")
       .then((result) => {
         if (active) {
           setBookings(result.data ?? []);

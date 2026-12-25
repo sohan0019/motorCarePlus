@@ -75,3 +75,16 @@ export class CreateModelDto {
   @IsNotEmpty()
   name!: string;
 }
+
+export class UpdateMakeDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  name?: string;
+}
+
+export class UpdateModelDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+}

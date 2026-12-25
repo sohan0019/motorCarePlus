@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { formatTk } from "@/lib/utils/format";
@@ -42,14 +43,23 @@ const emptyDraft: ProductDraft = {
   stock: "0",
   image_url: "",
 };
+const PAGE_SIZE = 10;
+function visiblePageNumbers(current: number, total: number) {
+  const start = Math.max(1, Math.min(current - 2, total - 4));
+  return Array.from({ length: Math.min(total, 5) }, (_, index) => start + index);
+}
 
 export function AdminProductsWorkspace() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isCreatePage = pathname.endsWith("/new");
 
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,13 +69,20 @@ export function AdminProductsWorkspace() {
   // or when a refresh is requested.
   useEffect(() => {
     let active = true;
-
-    clientFetch<ProductResponse>(
-      "products?limit=100&offset=0&include_inactive=true",
-    )
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({
+        limit: String(PAGE_SIZE),
+        offset: String((page - 1) * PAGE_SIZE),
+        include_inactive: "true",
+      });
+      if (query.trim()) params.set("q", query.trim());
+      setLoading(true);
+      clientFetch<ProductResponse>(`products?${params.toString()}`)
       .then((result) => {
         if (active) {
           setProducts(result.data ?? []);
+          setTotal(result.total ?? 0);
+          setPage((current) => Math.min(current, Math.max(1, Math.ceil((result.total ?? 0) / PAGE_SIZE))));
         }
       })
       .catch((caught: unknown) => {
@@ -87,11 +104,13 @@ export function AdminProductsWorkspace() {
           setLoading(false);
         }
       });
+    }, 250);
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [router, reloadKey]);
+  }, [page, query, router, reloadKey]);
 
   function refreshProducts() {
     setError("");
@@ -128,12 +147,6 @@ export function AdminProductsWorkspace() {
       image_url: product.image_url ?? "",
     });
 
-    document
-      .getElementById("admin-product-form")
-      ?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
   }
 
   function resetForm() {
@@ -209,6 +222,10 @@ export function AdminProductsWorkspace() {
       }
 
       resetForm();
+      if (editingId === null && isCreatePage) {
+        router.push("/admin/products");
+        return;
+      }
       setLoading(true);
       setReloadKey((current) => current + 1);
     } catch (caught) {
@@ -247,37 +264,31 @@ export function AdminProductsWorkspace() {
     }
   }
 
-  const filtered = products.filter((product) =>
-    [
-      product.name,
-      product.category?.name,
-      product.brand?.name,
-      product.product_type,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const firstResult = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(page * PAGE_SIZE, total);
+  const visiblePages = visiblePageNumbers(page, pageCount);
 
   return (
     <section className="admin-workspace">
       <header className="admin-workspace-heading">
         <div>
           <p className="eyebrow">ADMIN WORKSPACE</p>
-          <h1>Products</h1>
-          <p>
-            Create, update and deactivate catalogue products.
-          </p>
+          <h1>{isCreatePage ? "Add product" : "Products"}</h1>
+          <p>{isCreatePage ? "Enter the product details to add it to your catalogue." : "Create, update and deactivate catalogue products."}</p>
         </div>
-
-        <span className="admin-workspace-count">
-          {products.length} products
-        </span>
+        {!isCreatePage && <div className="flex items-center gap-3"><span className="admin-workspace-count">{products.length} products</span><Link className="button button-accent" href="/admin/products/new">+ Add product</Link></div>}
       </header>
 
-      <section
-        className="admin-panel admin-form-panel"
+      {(isCreatePage || editingId !== null) && <div
+        className={editingId !== null ? "fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F33]/55 p-4" : "contents"}
+        onClick={(event) => { if (editingId !== null && event.target === event.currentTarget) resetForm(); }}
+      ><section
+        className={`admin-panel admin-form-panel ${editingId !== null ? "max-h-[90vh] w-full max-w-[760px] overflow-y-auto shadow-2xl" : ""}`}
         id="admin-product-form"
+        role={editingId !== null ? "dialog" : undefined}
+        aria-modal={editingId !== null ? true : undefined}
+        aria-label={editingId !== null ? `Edit product ${editingId}` : undefined}
       >
         <div className="admin-panel-heading">
           <div>
@@ -293,13 +304,14 @@ export function AdminProductsWorkspace() {
 
           {editingId !== null && (
             <button
-              className="button button-secondary"
+              className="button button-secondary !text-white"
               type="button"
               onClick={resetForm}
             >
               Cancel edit
             </button>
           )}
+          {isCreatePage && <Link className="button button-secondary !text-white" href="/admin/products">Cancel</Link>}
         </div>
 
         <form className="admin-form-grid" onSubmit={saveProduct}>
@@ -448,7 +460,7 @@ export function AdminProductsWorkspace() {
             </button>
           </div>
         </form>
-      </section>
+      </section></div>}
 
       {error && (
         <p className="admin-alert" role="alert">
@@ -456,18 +468,18 @@ export function AdminProductsWorkspace() {
         </p>
       )}
 
-      <div className="admin-toolbar">
+      {!isCreatePage && <><div className="admin-toolbar">
         <label className="admin-search">
           <span>Search products</span>
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setPage(1); }}
             placeholder="Name, category or brand"
           />
         </label>
 
         <button
-          className="button button-secondary"
+          className="button button-secondary !text-white"
           type="button"
           onClick={refreshProducts}
           disabled={loading}
@@ -480,7 +492,7 @@ export function AdminProductsWorkspace() {
         <div className="admin-panel admin-empty">
           Loading products...
         </div>
-      ) : filtered.length === 0 ? (
+      ) : products.length === 0 ? (
         <div className="admin-panel admin-empty">
           No products found.
         </div>
@@ -500,7 +512,7 @@ export function AdminProductsWorkspace() {
             </thead>
 
             <tbody>
-              {filtered.map((product) => (
+              {products.map((product) => (
                 <tr key={product.id}>
                   <td>
                     <strong>{product.name}</strong>
@@ -561,9 +573,17 @@ export function AdminProductsWorkspace() {
         </div>
       )}
 
-      <p className="admin-result-count">
-        Showing {filtered.length} of {products.length} products.
-      </p>
+      {!loading && total > PAGE_SIZE && <nav className="admin-pagination" aria-label="Product pages">
+        <p className="admin-pagination-range">Showing {firstResult}–{lastResult} of {total} products</p>
+        <div className="admin-pagination-controls">
+        <button type="button" className="admin-page-pill admin-page-direction" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1}>Previous</button>
+        {visiblePages.map((pageNumber) => <button key={pageNumber} type="button" className={`admin-page-pill ${pageNumber === page ? "is-current" : ""}`} aria-label={`Page ${pageNumber}`} aria-current={pageNumber === page ? "page" : undefined} onClick={() => setPage(pageNumber)}>{pageNumber}</button>)}
+        <button type="button" className="admin-page-pill admin-page-direction" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={page >= pageCount}>Next</button>
+        </div>
+      </nav>}
+      </>}
+
+      {!isCreatePage && total <= PAGE_SIZE && <p className="admin-result-count">Showing {firstResult}–{lastResult} of {total} products.</p>}
     </section>
   );
 }

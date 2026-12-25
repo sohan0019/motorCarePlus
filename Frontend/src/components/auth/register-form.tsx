@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { validateRegistration } from "@/lib/validation/auth";
 
-export function RegisterForm() {
+export function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -27,7 +27,8 @@ export function RegisterForm() {
       const login = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: values.email, password: values.password }) });
       const signedIn = await login.json().catch(() => null);
       if (!login.ok) throw new Error(typeof signedIn?.message === "string" ? signedIn.message : "Your account is ready. Please sign in.");
-      router.replace("/account"); router.refresh();
+      const destination = nextPath?.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/account";
+      router.replace(destination); router.refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not create your account. Please try again."); }
     finally { setPending(false); }
   }
@@ -39,6 +40,6 @@ export function RegisterForm() {
     <FormField label="Password" htmlFor="register-password" error={errors.password} hint="At least 6 characters, including a letter and a number."><Input id="register-password" name="password" type="password" autoComplete="new-password" required /></FormField>
     <FormField label="Confirm password" htmlFor="register-confirm" error={errors.confirm_password}><Input id="register-confirm" name="confirm_password" type="password" autoComplete="new-password" required /></FormField>
     <Button className="auth-submit" type="submit" loading={pending}>Create account</Button>
-    <p className="auth-switch">Already registered? <Link href="/login">Sign in</Link></p>
+    <p className="auth-switch">Already registered? <Link href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}>Sign in</Link></p>
   </form>;
 }

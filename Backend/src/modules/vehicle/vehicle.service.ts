@@ -1,10 +1,11 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindManyOptions, Repository } from 'typeorm';
+import { DataSource, FindManyOptions, Repository } from 'typeorm';
+import { InjectDataSource } from '@nestjs/typeorm';
 import { VehicleEntity } from './entities/vehicle.entity';
 import { VehicleMakeEntity } from './entities/vehicle-make.entity';
 import { VehicleModelEntity } from './entities/vehicle-model.entity';
-import { CreateMakeDto, CreateModelDto, CreateVehicleDto, GetMakesQueryDto, GetModelsQueryDto, UpdateVehicleDto, } from './dto/vehicle.dto';
+import { CreateMakeDto, CreateModelDto, CreateVehicleDto, GetMakesQueryDto, GetModelsQueryDto, UpdateMakeDto, UpdateModelDto, UpdateVehicleDto, } from './dto/vehicle.dto';
 import { UserService } from '../user/user.service';
 import { VehicleTypeEnum } from '../../common/enums/vehicle-type.enum';
 import { RoleEnum } from '../../common/enums/role.enum';
@@ -20,6 +21,8 @@ export class VehicleService {
     @InjectRepository(VehicleModelEntity)
     private readonly modelRepository: Repository<VehicleModelEntity>,
     private readonly userService: UserService,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   private async getModelOrFail(model_id: string, type: VehicleTypeEnum) {
@@ -300,5 +303,51 @@ export class VehicleService {
         name,
       }),
     );
+  }
+
+  async updateMake(id: string, dto: UpdateMakeDto) {
+    const make = await this.makeRepository.findOne({ where: { id }, relations: { models: true } });
+    if (!make) throw new NotFoundException('Vehicle make not found');
+    if (dto.name !== undefined) {
+      const name = dto.name.trim();
+      const duplicate = await this.makeRepository.findOne({ where: { name, vehicle_type: make.vehicle_type } });
+      if (duplicate && duplicate.id !== id) throw new ConflictException('This make already exists for this vehicle type');
+      make.name = name;
+    }
+    await this.makeRepository.save(make);
+    return this.makeRepository.findOne({ where: { id }, relations: { models: true } });
+  }
+
+  async removeMake(id: string) {
+    const make = await this.makeRepository.findOne({ where: { id }, relations: { models: true } });
+    if (!make) throw new NotFoundException('Vehicle make not found');
+    if (make.models?.length) throw new ConflictException('Remove or move this make’s models before deleting the make');
+    await this.makeRepository.remove(make);
+    return { message: 'Vehicle make deleted' };
+  }
+
+  async updateModel(id: string, dto: UpdateModelDto) {
+    const model = await this.modelRepository.findOne({ where: { id }, relations: { make: true } });
+    if (!model) throw new NotFoundException('Vehicle model not found');
+    const name = dto.name.trim();
+    const duplicate = await this.modelRepository.findOne({ where: { make_id: model.make_id, name } });
+    if (duplicate && duplicate.id !== id) throw new ConflictException('This model already exists for this make');
+    model.name = name;
+    return this.modelRepository.save(model);
+  }
+
+  async removeModel(id: string) {
+    const model = await this.modelRepository.findOne({ where: { id } });
+    if (!model) throw new NotFoundException('Vehicle model not found');
+    const vehicleCount = await this.vehicleRepository.count({ where: { model_id: id } });
+    const compatibilityRows = await this.dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM product_compatibility WHERE model_id = $1',
+      [id],
+    ) as { count: number }[];
+    if (vehicleCount > 0 || Number(compatibilityRows[0]?.count ?? 0) > 0) {
+      throw new ConflictException('This model is in use by saved vehicles or product compatibility and cannot be deleted');
+    }
+    await this.modelRepository.remove(model);
+    return { message: 'Vehicle model deleted' };
   }
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ProductCard } from "@/components/products/product-card";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
@@ -51,8 +52,11 @@ const SORT_VALUES: Record<SortOption, { sort_by: string; sort_order: "asc" | "de
 };
 
 export function DecorationsCatalogue() {
-  const [draftFilters, setDraftFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [activeFilters, setActiveFilters] = useState<Filters>(EMPTY_FILTERS);
+  const searchParams = useSearchParams();
+  const vehicleTypeFromUrl = searchParams.get("vehicle_type");
+  const initialVehicleType: VehicleFilter = vehicleTypeFromUrl === "car" || vehicleTypeFromUrl === "bike" ? vehicleTypeFromUrl : "all";
+  const [draftFilters, setDraftFilters] = useState<Filters>(() => ({ ...EMPTY_FILTERS, vehicleType: initialVehicleType }));
+  const [activeFilters, setActiveFilters] = useState<Filters>(() => ({ ...EMPTY_FILTERS, vehicleType: initialVehicleType }));
   const [categories, setCategories] = useState<CatalogueCategory[]>([]);
   const [brands, setBrands] = useState<CatalogueBrand[]>([]);
   const [makes, setMakes] = useState<VehicleMake[]>([]);
@@ -65,6 +69,13 @@ export function DecorationsCatalogue() {
   const [filterError, setFilterError] = useState("");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const vehicleType: VehicleFilter = vehicleTypeFromUrl === "car" || vehicleTypeFromUrl === "bike" ? vehicleTypeFromUrl : "all";
+    setDraftFilters({ ...EMPTY_FILTERS, vehicleType });
+    setActiveFilters({ ...EMPTY_FILTERS, vehicleType });
+    setPage(0);
+  }, [vehicleTypeFromUrl]);
 
   useEffect(() => {
     let active = true;

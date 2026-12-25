@@ -27,6 +27,7 @@ type UserSummary = { full_name?: string; email?: string };
 export default function AdminOrdersPage() {
   const { toast } = useToast();
   const [status, setStatus] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
   if (status) query.set("order_status", status);
@@ -92,20 +93,28 @@ export default function AdminOrdersPage() {
     <section>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="m-0 text-[32px] font-bold text-black">Orders</h1>
-        <label className="sr-only" htmlFor="order-status-filter">Filter by order status</label>
-        <select
-          id="order-status-filter"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setOffset(0);
-          }}
-          className="cursor-pointer rounded-full border border-[#BDBDBD] bg-white px-5 py-2.5 text-[16px] text-black"
-        >
-          {FILTERS.map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
+        <div className="relative z-20 min-w-[190px]" onKeyDown={(event) => { if (event.key === "Escape") setFilterOpen(false); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFilterOpen(false); }}>
+          <button
+            type="button"
+            aria-label={`Order status: ${FILTERS.find(([value]) => value === status)?.[1] ?? "All statuses"}`}
+            aria-haspopup="listbox"
+            aria-expanded={filterOpen}
+            aria-controls="order-status-options"
+            onClick={() => setFilterOpen((open) => !open)}
+            className={`flex h-11 w-full items-center justify-between gap-4 rounded-xl border bg-white px-4 text-left text-[14px] font-semibold text-[#17324D] shadow-sm transition ${filterOpen ? "border-[#1B5FAA] ring-2 ring-[#1B5FAA]/15" : "border-[#DDE3EA] hover:border-[#B9C9D9]"}`}
+          >
+            {FILTERS.find(([value]) => value === status)?.[1] ?? "All statuses"}
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-[18px] w-[18px] shrink-0 text-[#718196] transition-transform ${filterOpen ? "rotate-180" : ""}`}><path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          {filterOpen && <div id="order-status-options" role="listbox" aria-label="Order status" className="absolute right-0 top-full mt-1 w-full min-w-[220px] overflow-hidden rounded-xl border border-[#E0E7EF] bg-white p-1.5 shadow-[0_14px_35px_rgba(16,42,67,0.16)]">
+            {FILTERS.map(([value, label]) => {
+              const selected = status === value;
+              return <button key={value} type="button" role="option" aria-selected={selected} onClick={() => { setStatus(value); setOffset(0); setFilterOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[14px] transition ${selected ? "bg-[#EEF4FC] font-semibold text-[#174A7E]" : "text-[#344B61] hover:bg-[#F5F8FC]"}`}>
+                {label}{selected && <span aria-hidden="true" className="font-bold text-[#1B5FAA]">✓</span>}
+              </button>;
+            })}
+          </div>}
+        </div>
       </div>
 
       {actionError ? <p role="alert" className="mb-4 rounded-[12px] bg-[#FFF1F0] px-4 py-2.5 text-[14px] text-[#B42318]">{actionError}</p> : null}

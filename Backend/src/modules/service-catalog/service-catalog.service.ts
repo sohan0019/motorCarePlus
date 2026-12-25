@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { ServiceEntity } from './entities/service.entity';
 import { ServiceCategoryEntity } from './entities/service-category.entity';
 import { ServiceInclusionEntity } from './entities/service-inclusion.entity';
@@ -23,17 +23,21 @@ export class ServiceCatalogService {
     categoryId?: number,
     vehicleType?: VehicleTypeEnum,
     search?: string,
-  ): Promise<ServiceEntity[]> {
+    includeInactive = false,
+    includeCount = false,
+    limit?: number,
+    offset = 0,
+  ): Promise<ServiceEntity[] | { data: ServiceEntity[]; total: number }> {
     const query = this.serviceRepository
       .createQueryBuilder('service')
       .leftJoinAndSelect('service.category', 'category')
-      .leftJoinAndSelect('service.inclusions', 'inclusion')
-      .where('service.is_active = :isActive', {
-        isActive: true,
-      })
-      .andWhere('category.is_active = :categoryActive', {
-        categoryActive: true,
-      });
+      .where('1 = 1');
+
+    if (!includeInactive) {
+      query
+        .andWhere('service.is_active = :isActive', { isActive: true })
+        .andWhere('category.is_active = :categoryActive', { categoryActive: true });
+    }
 
     if (categoryId !== undefined) {
       query.andWhere('service.category_id = :categoryId', {
@@ -60,10 +64,25 @@ export class ServiceCatalogService {
       );
     }
 
-    return query
-      .orderBy('service.created_at', 'DESC')
-      .addOrderBy('inclusion.sort_order', 'ASC')
-      .getMany();
+    const total = includeCount ? await query.clone().getCount() : undefined;
+    query.orderBy('service.created_at', 'DESC');
+    if (limit !== undefined) query.take(Math.min(Math.max(limit, 1), 100));
+    if (offset > 0) query.skip(offset);
+    const data = await query.getMany();
+    if (data.length) {
+      const inclusions = await this.inclusionRepository.find({
+        where: { service_id: In(data.map((service) => service.id)) },
+        order: { sort_order: 'ASC' },
+      });
+      const byService = new Map<number, ServiceInclusionEntity[]>();
+      for (const inclusion of inclusions) {
+        const current = byService.get(inclusion.service_id) ?? [];
+        current.push(inclusion);
+        byService.set(inclusion.service_id, current);
+      }
+      for (const service of data) service.inclusions = byService.get(service.id) ?? [];
+    }
+    return includeCount ? { data, total: total ?? data.length } : data;
   }
 
   async findOne(id: number): Promise<ServiceEntity> {
@@ -186,6 +205,10 @@ export class ServiceCatalogService {
 
       if (updateServiceDto.warranty_days !== undefined) {
         service.warranty_days = updateServiceDto.warranty_days;
+      }
+
+      if (updateServiceDto.is_active !== undefined) {
+        service.is_active = updateServiceDto.is_active;
       }
 
       if (updateServiceDto.inclusions !== undefined) {
